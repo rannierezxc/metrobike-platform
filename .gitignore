@@ -1,0 +1,19 @@
+
+#python virtual environement & bytecode cache
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# secrets and keys
+.env
+*.json.key
+gcp-key.json
+
+#raw/processed/quarantine data & runtime logs
+data/
+logs/
+*.parquet
+*.csv
