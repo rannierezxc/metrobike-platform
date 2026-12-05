@@ -19,9 +19,7 @@ def save_raw_json(payload: dict, name: str, base_dir: Path = SETTINGS.raw_dir) -
     return out_path
 
 
-def save_dlq_jsonl(
-    bad_rows: list[dict], name: str, base_dir: Path = SETTINGS.dlq_dir
-) -> Path | None:
+def save_dlq_jsonl(bad_rows: list[dict], name: str, base_dir: Path = SETTINGS.dlq_dir) -> Path | None:
     if not bad_rows:
         return None
     base_dir.mkdir(parents=True, exist_ok=True)

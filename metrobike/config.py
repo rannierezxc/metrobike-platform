@@ -7,9 +7,7 @@ from pathlib import Path
 @dataclass(frozen=True)
 class MetroBikeSettings:
     regions_url: str = "https://gbfs.citibikenyc.com/gbfs/en/system_regions.json"
-    station_info_url: str = (
-        "https://gbfs.citibikenyc.com/gbfs/en/station_information.json"
-    )
+    station_info_url: str = "https://gbfs.citibikenyc.com/gbfs/en/station_information.json"
     station_status_url: str = "https://gbfs.citibikenyc.com/gbfs/en/station_status.json"
     user_agent: str = "MetroBikeDataPlatform/1.0"
     request_timeout_sec: int = 15
@@ -18,9 +16,7 @@ class MetroBikeSettings:
     processed_dir: Path = Path("data/processed")
     dlq_dir: Path = Path("data/quarantine")
     log_dir: Path = Path("logs")
-    max_dlq_ratio: float = (
-        0.20  # Trip circuit breaker if >20% of records fail validation
-    )
+    max_dlq_ratio: float = 0.20  # Trip circuit breaker if >20% of records fail validation
 
 
 SETTINGS = MetroBikeSettings()

@@ -47,7 +47,5 @@ class GBFSClient:
         resp.raise_for_status()
         payload = resp.json()
         if not isinstance(payload, dict):
-            raise TypeError(
-                f"Expected JSON object from {url}, got {type(payload).__name__}"
-            )
+            raise TypeError(f"Expected JSON object from {url}, got {type(payload).__name__}")
         return payload

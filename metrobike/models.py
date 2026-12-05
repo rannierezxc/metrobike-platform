@@ -55,9 +55,7 @@ class StationStatusRecord(BaseModel):
     @model_validator(mode="after")
     def check_ebikes_do_not_exceed_total(self) -> "StationStatusRecord":
         if self.num_ebikes_available > self.num_bikes_available:
-            raise ValueError(
-                f"ebikes ({self.num_ebikes_available}) > total bikes ({self.num_bikes_available})"
-            )
+            raise ValueError(f"ebikes ({self.num_ebikes_available}) > total bikes ({self.num_bikes_available})")
         return self
 
     @property

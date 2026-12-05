@@ -9,9 +9,7 @@ STATUS_URL = "https://gbfs.citibikenyc.com/gbfs/en/station_status.json"
 
 def fetch_json(url: str) -> dict:
     """Download JSON from a URL with a 15-second timeout and fail-fast HTTP check."""
-    response = requests.get(
-        url, headers={"User-Agent": "MetroBikeLearner/1.0"}, timeout=15
-    )
+    response = requests.get(url, headers={"User-Agent": "MetroBikeLearner/1.0"}, timeout=15)
     response.raise_for_status()
     return response.json()
 
@@ -64,9 +62,7 @@ def main() -> None:
     print(f"Currently EMPTY stations (0 bikes): {len(empty_stations)}\n")
     print("Top 5 Stations With Most Bikes Right Now:")
     for s in top_full:
-        print(
-            f"  - {s['name']} ({s['region']}): {s['bikes']} bikes ({s['ebikes']} e-bikes), {s['docks_free']} free docks"
-        )
+        print(f"  - {s['name']} ({s['region']}): {s['bikes']} bikes ({s['ebikes']} e-bikes), {s['docks_free']} free docks")
 
 
 if __name__ == "__main__":

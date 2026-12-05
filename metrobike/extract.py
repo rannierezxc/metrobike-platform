@@ -28,9 +28,7 @@ def run_extraction(write_files: bool = True) -> dict[str, list[dict]]:
 
     snapshot_dt = datetime.fromtimestamp(status_payload["last_updated"], tz=UTC)
 
-    clean_regions = [
-        RegionRecord(**raw).model_dump() for raw in regions_payload["data"]["regions"]
-    ]
+    clean_regions = [RegionRecord(**raw).model_dump() for raw in regions_payload["data"]["regions"]]
 
     clean_info: list[dict] = []
     for raw in info_payload["data"]["stations"]:
@@ -88,11 +86,7 @@ def run_extraction(write_files: bool = True) -> dict[str, list[dict]]:
     total_status = len(clean_status) + len(dlq_status)
     dlq_ratio = (len(dlq_status) / total_status) if total_status > 0 else 1.0
     if dlq_ratio > SETTINGS.max_dlq_ratio or len(clean_status) == 0:
-        raise RuntimeError(
-            f"DLQ circuit breaker tripped: {len(dlq_status)}/{total_status} "
-            f"({dlq_ratio:.1%}) rows failed validation (threshold={SETTINGS.max_dlq_ratio:.0%})! "
-            f"Inspect {dlq_path}"
-        )
+        raise RuntimeError(f"DLQ circuit breaker tripped: {len(dlq_status)}/{total_status} ({dlq_ratio:.1%}) rows failed validation (threshold={SETTINGS.max_dlq_ratio:.0%})! Inspect {dlq_path}")
 
     if write_files:
         save_clean_csv_and_parquet(clean_regions, "regions")
@@ -120,9 +114,7 @@ def run_extraction(write_files: bool = True) -> dict[str, list[dict]]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Extract and validate Citi Bike GBFS feeds."
-    )
+    parser = argparse.ArgumentParser(description="Extract and validate Citi Bike GBFS feeds.")
     parser.add_argument(
         "--dry-run",
         action="store_true",
