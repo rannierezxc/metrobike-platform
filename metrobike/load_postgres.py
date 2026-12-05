@@ -1,4 +1,4 @@
-"""idempotent postgresql loader consuming validated dicts from metrobike.extract"""
+"""Idempotent PostgreSQL loader with full-column IS DISTINCT FROM change-guarded upserts."""
 
 import json
 import os
@@ -12,13 +12,7 @@ from metrobike.logging_config import setup_logging
 
 def get_dsn() -> str:
     load_dotenv()
-    return (
-        f"host={os.environ['POSTGRES_HOST']} "
-        f"port={os.environ['POSTGRES_PORT']} "
-        f"dbname={os.environ['POSTGRES_DB']} "
-        f"user={os.environ['POSTGRES_USER']} "
-        f"pasword={os.environ['POSTGRES_PASSWORD']} "
-    )
+    return f"host={os.environ['POSTGRES_HOST']} port={os.environ['POSTGRES_PORT']} dbname={os.environ['POSTGRES_DB']} user={os.environ['POSTGRES_USER']} password={os.environ['POSTGRES_PASSWORD']}"
 
 
 def load_all() -> None:
@@ -29,12 +23,14 @@ def load_all() -> None:
         with conn.cursor() as cur:
             cur.executemany(
                 """
-                insert into raw.regions (region_id, name, is_test_zone, updated_at)
-                values (%(region_id)s, %(name)s, %(is_test_zone)s, now())
-                on conflict (region_id) do update set
-                    name = excluded.name,
-                    is_test_zone = excluded.is_test_zone,
-                    updated_at = now();
+                INSERT INTO raw.regions (region_id, name, is_test_zone, created_at, updated_at)
+                VALUES (%(region_id)s, %(name)s, %(is_test_zone)s, NOW(), NOW())
+                ON CONFLICT (region_id) DO UPDATE SET
+                    name = EXCLUDED.name,
+                    is_test_zone = EXCLUDED.is_test_zone,
+                    updated_at = NOW()
+                WHERE (raw.regions.name, raw.regions.is_test_zone)
+                   IS DISTINCT FROM (EXCLUDED.name, EXCLUDED.is_test_zone);
                 """,
                 data["regions"],
             )
@@ -48,45 +44,78 @@ def load_all() -> None:
                 }
                 for s in data["station_info"]
             ]
-
             cur.executemany(
                 """
-                insert into raw.stations (
+                INSERT INTO raw.stations (
                     station_id, name, short_name, region_id, lat, lon,
-                    capacity, station_type, has_kiosk, rental_uris_json, updated_at
+                    capacity, station_type, has_kiosk, rental_uris_json,
+                    created_at, updated_at
                 )
-                values (
+                VALUES (
                     %(station_id)s, %(name)s, %(short_name)s, %(region_id)s, %(lat)s, %(lon)s,
-                    %(capacity)s, %(station_type)s, %(has_kiosk)s, %(rental_uris_json)s::jsonb, NOW()
+                    %(capacity)s, %(station_type)s, %(has_kiosk)s, %(rental_uris_json)s::jsonb,
+                    NOW(), NOW()
                 )
-                on conflict (station_id) do update set
-                    name = excluded.name,
-                    region_id = excluded.region_id,
-                    capacity = excluded.capacity,
-                    rental_uris_json = excluded.rental_uris_json,
-                    updated_at = now();
+                ON CONFLICT (station_id) DO UPDATE SET
+                    name = EXCLUDED.name,
+                    short_name = EXCLUDED.short_name,
+                    region_id = EXCLUDED.region_id,
+                    lat = EXCLUDED.lat,
+                    lon = EXCLUDED.lon,
+                    capacity = EXCLUDED.capacity,
+                    station_type = EXCLUDED.station_type,
+                    has_kiosk = EXCLUDED.has_kiosk,
+                    rental_uris_json = EXCLUDED.rental_uris_json,
+                    updated_at = NOW()
+                WHERE (
+                    raw.stations.name, raw.stations.short_name, raw.stations.region_id,
+                    raw.stations.lat, raw.stations.lon, raw.stations.capacity,
+                    raw.stations.station_type, raw.stations.has_kiosk, raw.stations.rental_uris_json
+                ) IS DISTINCT FROM (
+                    EXCLUDED.name, EXCLUDED.short_name, EXCLUDED.region_id,
+                    EXCLUDED.lat, EXCLUDED.lon, EXCLUDED.capacity,
+                    EXCLUDED.station_type, EXCLUDED.has_kiosk, EXCLUDED.rental_uris_json
+                );
                 """,
                 station_rows,
             )
 
             cur.executemany(
                 """
-                insert into raw.station_status (
+                INSERT INTO raw.station_status (
                     station_id, snapshot_at_utc, last_reported_at_utc,
                     num_bikes_available, num_ebikes_available, num_bikes_disabled,
                     num_docks_available, num_docks_disabled,
-                    is_installed, is_renting, is_returning
+                    is_installed, is_renting, is_returning, ingested_at
                 )
-                values (
+                VALUES (
                     %(station_id)s, %(snapshot_at_utc)s, %(last_reported_at_utc)s,
                     %(num_bikes_available)s, %(num_ebikes_available)s, %(num_bikes_disabled)s,
                     %(num_docks_available)s, %(num_docks_disabled)s,
-                    %(is_installed)s, %(is_renting)s, %(is_returning)s, 
+                    %(is_installed)s, %(is_renting)s, %(is_returning)s, NOW()
                 )
-                on conflict (station_id, snapshot_at_utc) do update set
-                    num_bikes_available = excluded.num_bikes_available,
-                    num_ebikes_available = excluded.num_ebikes_available,
-                    num_docks_available = excluded.num_docks_available,
+                ON CONFLICT (station_id, snapshot_at_utc) DO UPDATE SET
+                    last_reported_at_utc = EXCLUDED.last_reported_at_utc,
+                    num_bikes_available = EXCLUDED.num_bikes_available,
+                    num_ebikes_available = EXCLUDED.num_ebikes_available,
+                    num_bikes_disabled = EXCLUDED.num_bikes_disabled,
+                    num_docks_available = EXCLUDED.num_docks_available,
+                    num_docks_disabled = EXCLUDED.num_docks_disabled,
+                    is_installed = EXCLUDED.is_installed,
+                    is_renting = EXCLUDED.is_renting,
+                    is_returning = EXCLUDED.is_returning
+                WHERE (
+                    raw.station_status.last_reported_at_utc, raw.station_status.num_bikes_available,
+                    raw.station_status.num_ebikes_available, raw.station_status.num_bikes_disabled,
+                    raw.station_status.num_docks_available, raw.station_status.num_docks_disabled,
+                    raw.station_status.is_installed, raw.station_status.is_renting,
+                    raw.station_status.is_returning
+                ) IS DISTINCT FROM (
+                    EXCLUDED.last_reported_at_utc, EXCLUDED.num_bikes_available,
+                    EXCLUDED.num_ebikes_available, EXCLUDED.num_bikes_disabled,
+                    EXCLUDED.num_docks_available, EXCLUDED.num_docks_disabled,
+                    EXCLUDED.is_installed, EXCLUDED.is_renting, EXCLUDED.is_returning
+                );
                 """,
                 data["station_status"],
             )

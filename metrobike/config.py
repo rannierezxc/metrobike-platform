@@ -1,4 +1,4 @@
-"""static immutable configuration: GBFS endpoints, validation limits, and storage folders."""
+"""Static immutable configuration: GBFS endpoints, validation limits, and storage folders."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -19,7 +19,7 @@ class MetroBikeSettings:
     dlq_dir: Path = Path("data/quarantine")
     log_dir: Path = Path("logs")
     max_dlq_ratio: float = (
-        0.20  # trip circuit breaker if >20% of records fail validation
+        0.20  # Trip circuit breaker if >20% of records fail validation
     )
 
 

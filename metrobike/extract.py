@@ -1,4 +1,4 @@
-"""orchestrate live metrobike gbfs extraction, pydantice validation, dlq routing and parquet export"""
+"""Orchestrate live MetroBike GBFS extraction, Pydantic validation, DLQ circuit breaker & Parquet export."""
 
 import argparse
 from datetime import UTC, datetime
@@ -14,7 +14,6 @@ from metrobike.storage import save_clean_csv_and_parquet, save_dlq_jsonl, save_r
 
 def run_extraction(write_files: bool = True) -> dict[str, list[dict]]:
     log = setup_logging()
-    # client = GBFSClient()
 
     log.info("Fetching live Citi Bike GBFS endpoints...")
     with GBFSClient() as client:
@@ -61,12 +60,11 @@ def run_extraction(write_files: bool = True) -> dict[str, list[dict]]:
                 num_docks_available=raw["num_docks_available"],
                 num_docks_disabled=raw.get("num_docks_disabled", 0),
                 is_installed=bool(raw["is_installed"]),
-                is_renting=bool(raw["is_installed"]),
+                is_renting=bool(raw["is_renting"]),
                 is_returning=bool(raw["is_returning"]),
                 last_reported_unix=raw["last_reported"],
                 snapshot_at_utc=snapshot_dt,
             )
-
             clean_status.append(
                 {
                     "station_id": status_rec.station_id,
@@ -82,7 +80,6 @@ def run_extraction(write_files: bool = True) -> dict[str, list[dict]]:
                     "is_returning": status_rec.is_returning,
                 }
             )
-
         except (ValidationError, KeyError) as exc:
             dlq_status.append({"error": str(exc), "raw": raw})
 
@@ -92,9 +89,7 @@ def run_extraction(write_files: bool = True) -> dict[str, list[dict]]:
     dlq_ratio = (len(dlq_status) / total_status) if total_status > 0 else 1.0
     if dlq_ratio > SETTINGS.max_dlq_ratio or len(clean_status) == 0:
         raise RuntimeError(
-            f"DLQ circuit breaker tripped: {len(dlq_status)}/{total_status} "
-            f"({dlq_ratio:.1%}) rows failed validation (threshold={SETTINGS.max_dlq_ratio:.0%})! "
-            f"Inspect {dlq_path}"
+            f"DLQ circuit breaker tripped: {len(dlq_status)}/{total_status} ({dlq_ratio:.1%}) rows failed validation (threshold={SETTINGS.max_dlq_ratio:.0%})! Inspect {dlq_path}"
         )
 
     if write_files:
@@ -124,12 +119,12 @@ def run_extraction(write_files: bool = True) -> dict[str, list[dict]]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Extract and validate Citi Bike GBFS feeds"
+        description="Extract and validate Citi Bike GBFS feeds."
     )
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Fetch and validate without writing files",
+        help="Fetch and validate without writing files.",
     )
     args = parser.parse_args()
     run_extraction(write_files=not args.dry_run)

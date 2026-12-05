@@ -1,4 +1,4 @@
-"""Persistence helpers: atomic raw json, DLQ quanrantine JSONL, clean CSV & snappy parquet"""
+"""Persistence helpers: atomic raw JSON, DLQ quarantine JSONL, clean CSV & Snappy Parquet."""
 
 import json
 from datetime import UTC, datetime
@@ -36,7 +36,9 @@ def save_dlq_jsonl(
 
 
 def save_clean_csv_and_parquet(
-    rows: list[dict], name: str, base_dir: Path = SETTINGS.processed_dir
+    rows: list[dict],
+    name: str,
+    base_dir: Path = SETTINGS.processed_dir,
 ) -> tuple[Path, Path]:
     base_dir.mkdir(parents=True, exist_ok=True)
     df = pd.DataFrame(rows)

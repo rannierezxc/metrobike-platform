@@ -1,4 +1,4 @@
-"""Resilient http client with session pooling and jittered exponential backoff"""
+"""Resilient HTTP client with Session pooling and jittered exponential backoff."""
 
 import requests
 from tenacity import (
@@ -12,7 +12,7 @@ from metrobike.config import SETTINGS
 
 
 class TransientAPIError(Exception):
-    """temporary network/hhtp error worth retrying (429, 5xx, timeout)"""
+    """Temporary network/HTTP error worth retrying (429, 5xx, timeout)."""
 
 
 class GBFSClient:
@@ -40,15 +40,12 @@ class GBFSClient:
         try:
             resp = self.session.get(url, timeout=self.timeout)
         except requests.RequestException as exc:
-            raise TransientAPIError(f"Network calling {url}") from exc
+            raise TransientAPIError(f"Network error calling {url}: {exc}") from exc
 
         if resp.status_code in {429, 500, 502, 503, 504}:
-            raise TransientAPIError(f"Teporary http {resp.status_code} from {url}")
+            raise TransientAPIError(f"Temporary HTTP {resp.status_code} from {url}")
         resp.raise_for_status()
         payload = resp.json()
         if not isinstance(payload, dict):
-            raise TypeError(
-                f"Expected JSON object from {url}, got {type(payload).__name__}"
-            )
-
+            raise TypeError(f"Expected JSON object from {url}, got {type(payload).__name__}")
         return payload

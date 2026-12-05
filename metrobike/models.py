@@ -1,6 +1,4 @@
-"""pydantic v2 data contracts enforcing schema and sanity rules on live gbfs json.
-To prevent schema drift from upstream process.
-"""
+"""Pydantic v2 data contracts enforcing schema and sanity rules on live GBFS JSON."""
 
 from datetime import UTC, datetime
 
@@ -29,7 +27,7 @@ class StationInfoRecord(BaseModel):
     lat: float = Field(ge=-90.0, le=90.0)
     lon: float = Field(ge=-180.0, le=180.0)
     capacity: int = Field(ge=0, le=500)
-    station_type: str = "Classic"
+    station_type: str = "classic"
     has_kiosk: bool = True
     rental_uris_json: dict | None = None
 
@@ -51,7 +49,7 @@ class StationStatusRecord(BaseModel):
     @classmethod
     def check_sane_clock(cls, val: int) -> int:
         if val < SETTINGS.min_valid_unix_ts:
-            raise ValueError(f"Broken sensor clock: last reported={val} is before 2020")
+            raise ValueError(f"Broken sensor clock: last_reported={val} is before 2020")
         return val
 
     @model_validator(mode="after")
