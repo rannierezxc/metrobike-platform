@@ -7,7 +7,9 @@ authors = [
     { name = "ranniereramirez", email = "ranniereramirez@gmail.com" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "requests>=2.32,<3.0",
+]
 
 [project.scripts]
 metrobike-platform = "metrobike_platform:main"
