@@ -15,5 +15,14 @@ gcp-key.json
 #raw/processed/quarantine data & runtime logs
 data/
 logs/
+airflow/logs/
+dbt/metrobike_dbt/target/
+dbt/metrobike_dbt/logs/
+dbt/metrobike_dbt/dbt_packages/
 *.parquet
 *.csv
+
+#terraform state and provider cache
+.terraform/
+*.tfstate
+*.tfstate.*
