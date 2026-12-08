@@ -19,9 +19,7 @@ def save_raw_json(payload: dict, name: str, base_dir: Path = SETTINGS.raw_dir) -
     return out_path
 
 
-def save_dlq_jsonl(
-    bad_rows: list[dict], name: str, base_dir: Path = SETTINGS.dlq_dir
-) -> Path | None:
+def save_dlq_jsonl(bad_rows: list[dict], name: str, base_dir: Path = SETTINGS.dlq_dir) -> Path | None:
     if not bad_rows:
         return None
     base_dir.mkdir(parents=True, exist_ok=True)
@@ -41,13 +39,25 @@ def save_clean_csv_and_parquet(
     base_dir: Path = SETTINGS.processed_dir,
 ) -> tuple[Path, Path]:
     base_dir.mkdir(parents=True, exist_ok=True)
-    df = pd.DataFrame(rows)
+
+    normalized_rows = [{k: (json.dumps(v) if isinstance(v, (dict, list)) else v) for k, v in row.items()} for row in rows]
+    df = pd.DataFrame(normalized_rows)
+    for col in df.columns:
+        if df[col].isna().all():
+            df[col] = df[col].astype("string")
+
     csv_path = base_dir / f"{name}.csv"
     pq_path = base_dir / f"{name}.parquet"
     csv_tmp = csv_path.with_suffix(".csv.tmp")
     pq_tmp = pq_path.with_suffix(".parquet.tmp")
     df.to_csv(csv_tmp, index=False)
-    df.to_parquet(pq_tmp, index=False, compression="snappy")
+    df.to_parquet(
+        pq_tmp,
+        index=False,
+        compression="snappy",
+        coerce_timestamps="us",
+        allow_truncated_timestamps=True,
+    )
     csv_tmp.replace(csv_path)
     pq_tmp.replace(pq_path)
     return csv_path, pq_path

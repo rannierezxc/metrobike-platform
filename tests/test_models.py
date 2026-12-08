@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 import pytest
 from pydantic import ValidationError
 
-from metrobike.models import RegionRecord, StationStatusRecord
+from metrobike.models import RegionRecord, StationStatusRecord, StationInfoRecord
 
 
 @pytest.mark.parametrize(
@@ -49,3 +49,14 @@ def test_status_rejects_ebikes_greater_than_total_bikes() -> None:
             last_reported_unix=1_796_000_000,
             snapshot_at_utc=datetime.now(tz=UTC),
         )
+
+
+def test_station_info_defaults_updated_at() -> None:
+    info = StationInfoRecord(
+        station_id="abc-123",
+        name="Broadway & W 41 St",
+        lat=40.755,
+        lon=-73.987,
+        capacity=55,
+    )
+    assert info.updated_at.tzinfo == UTC
