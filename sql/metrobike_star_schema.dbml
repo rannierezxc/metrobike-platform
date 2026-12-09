@@ -1,0 +1,43 @@
+Table dim_region {
+    region_sk int [pk, increment]
+    region_id text [unique]
+    region_name text
+    is_test_zone boolean
+}
+
+Table dim_station {
+    station_sk int [pk, increment]
+    station_id text
+    region_sk int [ref: > dim_region.region_sk]
+    station_name text
+    lat double_precision
+    lon double_precision
+    capacity int
+    row_hash text
+    valid_from timestamptz
+    valid_to timestamptz
+    is_current boolean
+}
+
+Table dim_date {
+
+    date_sk_int [pk]
+    full_date date
+    day_name text
+    day_of_week int
+    is_weekend boolean
+}
+
+Table fct_station_status_snapshots {
+    
+    snapshot_sk bigint [pk, increment]
+    station_sk int [ref: > dim_station.station_sk]
+    date_sk int [ref: > dim_date.date_sk]
+    snapshot_at_utc timestamptz
+    num_bikes_available int
+    num_ebikes_available int
+    num_docks_available int
+    capacity int
+    pct_full numeric(7,2)
+    
+}

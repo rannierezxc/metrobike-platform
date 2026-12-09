@@ -1,9 +1,7 @@
 """Structured console + rotating file logger (prevents disk bloat)."""
 
 import logging
-
 import os
-
 from logging.handlers import RotatingFileHandler
 
 from metrobike.config import SETTINGS
