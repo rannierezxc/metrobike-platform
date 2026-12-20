@@ -30,6 +30,7 @@ class StationInfoRecord(BaseModel):
     station_type: str = "classic"
     has_kiosk: bool = True
     rental_uris_json: dict | None = None
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(tz=UTC))
 
 
 class StationStatusRecord(BaseModel):
