@@ -1,3 +1,50 @@
+# # Junior Engineer Version:
+
+# import time
+
+# import requests
+
+
+# regions = requests.get("https://gbfs.citibikenyc.com/gbfs/en/system_regions.json").json()["data"]["regions"]
+# info = requests.get("https://gbfs.citibikenyc.com/gbfs/en/station_information.json").json()["data"]["stations"]
+# status = requests.get("https://gbfs.citibikenyc.com/gbfs/en/station_status.json").json()["data"]["stations"]
+
+# t0 = time.perf_counter()
+# comparisons = 0
+# matched = []
+# for st in status:
+#     for meta in info:
+#         comparisons += 1
+#         if meta["station_id"] == st["station_id"]:
+#             matched.append((st, meta))
+#             break
+# elapsed_ms = (time.perf_counter() - t0) * 1000
+# print(f"0(N^2) nested loop did {comparisons:} comparsions in {elapsed_ms:.1f} ms")
+
+# for st, meta in matched:
+#     region_id = meta["region_id"]  # Crashes with KeyError on stations missing optional region_id!
+#     region_name = next((r["name"] for r in regions if r["region_id"] == region_id), "Unknown")
+#     if st["num_bikes_available"] > 50:
+#         print(meta["name"], region_name, st["num_bikes_available"])
+
+# Problems:
+# 1)Reliability & Correctness: Direct meta["region_id"] indexing, no raise_for_status(), and no duplicate station_id guard
+# Issue: Pipeline crashes with KeyError on valid optional fields; HTTP 404/500 errors fail cryptically at .json(); duplicate feed rows double counts
+# 2)Efficiency & Performance: Nested for st in status: for meta in info: (O(N²)) instead of dict hash maps
+# Issue:	Burns CPU doing N × M (~6.3M worst-case) comparisons instead of O(N + M) (~5K) lookups
+# 3) Scale & High-Volume Ops: requests.get(url) without timeout= and O(N²) join scaling
+# Issue: A stalled socket hangs Airflow/Cloud Run workers indefinitely; at 1M rows, O(N²) explodes to 1 trillion checks and times out
+# 4) Maintainability & Team Velocity : Top-level script execution without if __name__ == "__main__":, functions, or type hints
+# Issue: Cannot be safely imported, unit-tested, or verified with mypy
+
+# Senior Engineer Version:
+# Junior Flaw → Senior Fix Checklist:
+
+# O(N²) nested loops → Pre-build region_by_id and info_by_id dict comprehensions for O(1) lookups
+# meta["region_id"] KeyError → Use meta.get("region_id") and st.get("num_ebikes_available", 0) with safe defaults
+# Missing timeout= & raise_for_status() → Enforce timeout=15 and call response.raise_for_status() immediately
+# No dedup / no main() guard → Track seen_ids: set[str] (O(1)) and wrap execution in def main() -> None: + if __name__ == "__main__":
+
 """First hands-on MetroBike script: fetch live GBFS feeds and join via O(1) dict lookups."""
 
 import requests
