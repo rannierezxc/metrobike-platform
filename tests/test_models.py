@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 import pytest
 from pydantic import ValidationError
 
-from metrobike.models import RegionRecord, StationStatusRecord, StationInfoRecord
+from metrobike.models import RegionRecord, StationInfoRecord, StationStatusRecord
 
 
 @pytest.mark.parametrize(

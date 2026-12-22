@@ -44,7 +44,12 @@ class GBFSClient:
 
         if resp.status_code in {429, 500, 502, 503, 504}:
             raise TransientAPIError(f"Temporary HTTP {resp.status_code} from {url}")
-        resp.raise_for_status()
+        try:
+            resp.raise_for_status()
+        except requests.exceptions.JSONDecodeError as exc:
+            content_type = resp.headers.get("Content-Type", "unknown")
+            preview = resp.text[:200].replace("\n", " ")
+            raise TransientAPIError(f"Invalid JSON from {url} (Content-Type: {content_type!r}): {preview!r}") from exc
         payload = resp.json()
         if not isinstance(payload, dict):
             raise TypeError(f"Expected JSON object from {url}, got {type(payload).__name__}")

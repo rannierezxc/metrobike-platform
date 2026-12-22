@@ -1,3 +1,60 @@
+# JUNIOR ENGINEER VERSION:
+
+# import csv
+# from datetime import UTC, datetime
+
+# import requests
+
+# # 1. hardcoded urls, no session pooling, no timeout, no retries
+# resp = requests.get("https://gbfs.citibikenyc.com/gbfs/en/station_status.json")
+# stations = resp.json()["data"]["stations"]
+# print(f"Downloaded {len(stations)} status rows")
+
+# # 2. non-atomic direct write: a mid-run crash leaves a half-written corrupted csv
+# out_csv = "/tmp/metrobike_junior_lab/junior_status.csv"
+# bad_clock_count = 0
+# with open(out_csv, "w", newline="", encoding="utf-8") as f:
+#     writer = csv.writer(f)
+#     writer.writerow(["station_id", "num_bikes_available", "last_reported_utc"])
+#     for s in stations:
+#         try:
+#             ts = int(s["last_reported"])
+#             dt = datetime.fromtimestamp(ts, tz=UTC).isoformat()
+#             if ts < 1_577_836_800:
+#                 bad_clock_count += 1
+#             writer.writerow([s["station_id"], s["num_bikes_available"], dt])
+#         except Exception:
+#             pass  # swallows schema errors silently!
+# print(f"Wrote {out_csv} (silently poisoned with {bad_clock_count} rows from 1970-01-02!)")
+
+# Problems:
+# 1. Security & Compliance: Missing User-Agent and unbounded print() output instead of rotating logs
+# Issue: API gateways rate-limit or block unnamed scrapers; unrotated logs fill container disks (ENOSPC outage)
+
+# 2. Reliability & Correctness: try/except: pass, no Pydantic clock validation, non-atomic open(..., "w"), and no retries
+# Issue: Broken 1970-01-02 sensors poison dashboards; mid-write crashes corrupt downstream files; a 1-second Wi-Fi blip kills the 3 AM run
+
+# 3. Efficiency & Performance: Opening new TCP/TLS handshakes per request (no Session()) and saving uncompressed CSV only
+# Issue: Wastes connection latency and stores data 3x–5x larger than Snappy Parquet, slowing DuckDB/BigQuery scans
+
+# 4. Scale & High-Volume Ops: No jittered backoff and no DLQ failure-rate circuit breaker (max_dlq_ratio)
+# Issue: Synchronized retries trigger a Thundering Herd outage; an upstream schema change silently outputs 0 valid rows
+
+# 5. Maintainability & Team Velocity: Monolithic script with hardcoded constants and no metrobike.* package split
+# Issue: Cannot be imported by Task 1.6 (load_postgres.py), Phase 5 (producer.py), or tested offline with pytest
+
+# Junior Flaw → Senior Fix Checklist:
+
+# Hardcoded URLs → Freeze endpoints, timeouts & max_dlq_ratio = 0.20 in metrobike/config.py (@dataclass(frozen=True))
+# Vanishing print() → Use RotatingFileHandler (2 MB × 3 backups) in metrobike/logging_config.py
+# Bare requests.get() → Use requests.Session() + tenacity wait_exponential_jitter in metrobike/client.py
+# try/except: pass & 1970-01-02 poison → Enforce Pydantic v2 contracts in metrobike/models.py + JSONL DLQ + circuit breaker
+# Non-atomic CSV overwrite → Write .tmp then atomically .replace(), plus Snappy Parquet in metrobike/storage.py
+# Monolithic script → Overwrite metrobike/extract.py in Step F and execute via python -m metrobike.extract
+# Cleanup from Junior lab: rm -f /tmp/metrobike_junior_lab/junior_status.csv
+
+
+# Senior Engineer version:
 """Orchestrate live MetroBike GBFS extraction, Pydantic validation, DLQ circuit breaker & Parquet export."""
 
 import argparse
@@ -25,7 +82,6 @@ def run_extraction(write_files: bool = True) -> dict[str, list[dict]]:
         save_raw_json(regions_payload, "regions")
         save_raw_json(info_payload, "station_info")
         save_raw_json(status_payload, "station_status")
-
     info_updated_dt = datetime.fromtimestamp(info_payload["last_updated"], tz=UTC)
     snapshot_dt = datetime.fromtimestamp(status_payload["last_updated"], tz=UTC)
 

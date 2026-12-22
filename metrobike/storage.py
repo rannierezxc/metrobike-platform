@@ -39,7 +39,6 @@ def save_clean_csv_and_parquet(
     base_dir: Path = SETTINGS.processed_dir,
 ) -> tuple[Path, Path]:
     base_dir.mkdir(parents=True, exist_ok=True)
-
     normalized_rows = [{k: (json.dumps(v) if isinstance(v, (dict, list)) else v) for k, v in row.items()} for row in rows]
     df = pd.DataFrame(normalized_rows)
     for col in df.columns:
@@ -51,13 +50,7 @@ def save_clean_csv_and_parquet(
     csv_tmp = csv_path.with_suffix(".csv.tmp")
     pq_tmp = pq_path.with_suffix(".parquet.tmp")
     df.to_csv(csv_tmp, index=False)
-    df.to_parquet(
-        pq_tmp,
-        index=False,
-        compression="snappy",
-        coerce_timestamps="us",
-        allow_truncated_timestamps=True,
-    )
+    df.to_parquet(pq_tmp, index=False, compression="snappy", coerce_timestamps="us", allow_truncated_timestamps=True)
     csv_tmp.replace(csv_path)
     pq_tmp.replace(pq_path)
     return csv_path, pq_path
