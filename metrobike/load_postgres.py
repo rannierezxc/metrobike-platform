@@ -38,9 +38,7 @@ def load_all() -> None:
             station_rows = [
                 {
                     **s,
-                    "rental_uris_json": json.dumps(s["rental_uris_json"])
-                    if s["rental_uris_json"] is not None
-                    else None,
+                    "rental_uris_json": json.dumps(s["rental_uris_json"]) if s["rental_uris_json"] is not None else None,
                 }
                 for s in data["station_info"]
             ]

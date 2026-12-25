@@ -29,7 +29,6 @@ Table dim_date {
 }
 
 Table fct_station_status_snapshots {
-    
     snapshot_sk bigint [pk, increment]
     station_sk int [ref: > dim_station.station_sk]
     date_sk int [ref: > dim_date.date_sk]
